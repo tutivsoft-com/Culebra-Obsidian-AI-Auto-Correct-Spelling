@@ -2,6 +2,10 @@
 
 Correct spelling, grammar and punctuation in selected text or Markdown notes.
 
+## Preparing version 4.4.108
+
+Improves account recovery and error reporting while preserving queued corrections. Local build and tests passed. Community publication is pending.
+
 ## Use
 
 Install or update the plugin through Obsidian Community plugins, enable it, and open its settings. Use the existing plugin commands for the selected note, text or files. Existing preferences and local recovery records are retained.
@@ -20,7 +24,7 @@ Account requests send authentication and billing information to Constance. Passw
 
 Uncertain older billing records are retained and are never replayed as new v2 charges. Connect the original account and contact support if an earlier operation needs recovery.
 
-## Release 4.4.104
+## Earlier release 4.4.104
 
 Improves settings and protects queued corrections when selected notes change. [Release on GitHub](https://github.com/tutivsoft-com/Culebra-Obsidian-AI-Auto-Correct-Spelling/releases/tag/4.4.104).
 

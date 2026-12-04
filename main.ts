@@ -243,12 +243,14 @@ try {
     method: "GET",
     throw: false,
   });
-  if (response.status === 401 || response.status === 403 || response.status === 404) {
+  if (response.status === 401 || response.status === 403) {
     clearBillingSession(plugin.settings);
     await plugin.saveSettings();
   }
   if (response.status < 200 || response.status >= 300) {
-    throw new Error(`Your account could not be updated. Check your connection and try again.`);
+    const error = new Error(`Your account could not be updated. Check your connection and try again.`) as Error & { httpStatus: number };
+    error.httpStatus = response.status;
+    throw error;
   }
   return accountBalance(response.json?.data, CONSTANCE_APP_ID);
 
@@ -304,9 +306,8 @@ try {
       throw new Error("Your balance was saved but its acknowledgement is pending. Refresh again.");
     plugin.refreshBillingCredits?.();
   } catch (error) {
-diagnostics.failure("main.caught_1", error);
+diagnostics.failure("main.culebra_constance_entitlement_sync_failed", error);
     if (manual) throw error;
-    diagnostics?.legacy?.("error", "main.culebra_constance_entitlement_sync_failed");
   }
 
 } catch (diagnosticError7) { diagnostics?.failure?.("main.syncPurchasedCreditsFromConstance", diagnosticError7); throw diagnosticError7; } finally { diagnosticEnd7(); }

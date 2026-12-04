@@ -6,9 +6,10 @@ export function diagnosticError(value: unknown, seen = new WeakSet<object>()): u
   if (!value || typeof value !== 'object') return clean(String(value));
   if (seen.has(value)) return '[Circular error reference]';
   seen.add(value);
-  const error = value as Error & { cause?: unknown; errors?: unknown[] };
+  const error = value as Error & { cause?: unknown; errors?: unknown[]; httpStatus?: unknown };
   return { kind: clean(error.name || 'Error'), message: clean(error.message || String(value)),
     stack: clean(error.stack || ''),
+    ...(typeof error.httpStatus === 'number' && Number.isInteger(error.httpStatus) && error.httpStatus >= 100 && error.httpStatus <= 599 ? { httpStatus: error.httpStatus } : {}),
     ...('cause' in error ? { cause: diagnosticError(error.cause, seen) } : {}),
     ...(Array.isArray(error.errors) ? { errors: error.errors.map(item => diagnosticError(item, seen)) } : {}) };
 }

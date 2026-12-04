@@ -202,6 +202,7 @@ function diagnosticError(value, seen = /* @__PURE__ */ new WeakSet()) {
     kind: clean(error.name || "Error"),
     message: clean(error.message || String(value)),
     stack: clean(error.stack || ""),
+    ...typeof error.httpStatus === "number" && Number.isInteger(error.httpStatus) && error.httpStatus >= 100 && error.httpStatus <= 599 ? { httpStatus: error.httpStatus } : {},
     ..."cause" in error ? { cause: diagnosticError(error.cause, seen) } : {},
     ...Array.isArray(error.errors) ? { errors: error.errors.map((item) => diagnosticError(item, seen)) } : {}
   };
@@ -369,6 +370,8 @@ function registerSelectionAction(plugin, config) {
 var sink;
 var enabled = () => false;
 var span = 0;
+var reportedErrors = /* @__PURE__ */ new WeakSet();
+var runtimeReportedErrors = /* @__PURE__ */ new WeakSet();
 var repetitions = /* @__PURE__ */ new Map();
 var noop = () => {
 };
@@ -380,10 +383,14 @@ function isError(value) {
 }
 function report(stage, error) {
   try {
+    const identity = error !== null && (typeof error === "object" || typeof error === "function") ? error : void 0;
+    const reports = stage === "runtime.unhandled_rejection" || stage === "runtime.error" ? runtimeReportedErrors : reportedErrors;
+    if (identity && reports.has(identity)) return;
     const failure = isError(error) ? error : new Error(String(error));
     if (!isError(error)) Object.defineProperty(failure, "cause", { value: error, configurable: true });
     if (sink) sink.error(stage + ".failed", failure);
     else console.error("[Plugin diagnostics] " + stage + ".failed", failure);
+    if (identity) reports.add(identity);
   } catch (e) {
   }
 }
@@ -392,6 +399,8 @@ var diagnostics = {
     sink = target;
     enabled = isEnabled;
     repetitions.clear();
+    reportedErrors = /* @__PURE__ */ new WeakSet();
+    runtimeReportedErrors = /* @__PURE__ */ new WeakSet();
   },
   detach(target) {
     if (sink === target) {
@@ -506,7 +515,7 @@ var diagnostics = {
   legacy(level, stage) {
     try {
       if (level === "info") sink == null ? void 0 : sink.info(stage);
-      else sink == null ? void 0 : sink.error(stage, { outcome: "failed" });
+      else sink == null ? void 0 : sink.error(stage, new Error("Operation failed"));
     } catch (e) {
     }
   }
@@ -2530,12 +2539,14 @@ async function fetchConstanceEntitlements(plugin) {
       method: "GET",
       throw: false
     });
-    if (response.status === 401 || response.status === 403 || response.status === 404) {
+    if (response.status === 401 || response.status === 403) {
       clearBillingSession(plugin.settings);
       await plugin.saveSettings();
     }
     if (response.status < 200 || response.status >= 300) {
-      throw new Error(`Your account could not be updated. Check your connection and try again.`);
+      const error = new Error(`Your account could not be updated. Check your connection and try again.`);
+      error.httpStatus = response.status;
+      throw error;
     }
     return accountBalance((_d = response.json) == null ? void 0 : _d.data, CONSTANCE_APP_ID);
   } catch (diagnosticError5) {
@@ -2567,7 +2578,7 @@ async function spendConstanceCredits(plugin, amount, stableEventId) {
   }
 }
 async function syncPurchasedCreditsFromConstance(plugin, manual = false) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
   const diagnosticEnd7 = (_c = (_b = (_a = diagnostics) == null ? void 0 : _a.start) == null ? void 0 : _b.call(_a, "main.syncPurchasedCreditsFromConstance")) != null ? _c : (() => {
   });
   try {
@@ -2602,12 +2613,11 @@ async function syncPurchasedCreditsFromConstance(plugin, manual = false) {
         throw new Error("Your balance was saved but its acknowledgement is pending. Refresh again.");
       (_j = plugin.refreshBillingCredits) == null ? void 0 : _j.call(plugin);
     } catch (error) {
-      diagnostics.failure("main.caught_1", error);
+      diagnostics.failure("main.culebra_constance_entitlement_sync_failed", error);
       if (manual) throw error;
-      (_l = (_k = diagnostics) == null ? void 0 : _k.legacy) == null ? void 0 : _l.call(_k, "error", "main.culebra_constance_entitlement_sync_failed");
     }
   } catch (diagnosticError7) {
-    (_n = (_m = diagnostics) == null ? void 0 : _m.failure) == null ? void 0 : _n.call(_m, "main.syncPurchasedCreditsFromConstance", diagnosticError7);
+    (_l = (_k = diagnostics) == null ? void 0 : _k.failure) == null ? void 0 : _l.call(_k, "main.syncPurchasedCreditsFromConstance", diagnosticError7);
     throw diagnosticError7;
   } finally {
     diagnosticEnd7();
