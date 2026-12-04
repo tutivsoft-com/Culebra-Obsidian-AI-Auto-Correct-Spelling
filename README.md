@@ -2,9 +2,9 @@
 
 Correct spelling, grammar and punctuation in selected text or Markdown notes.
 
-## Preparing version 4.4.108
+## Release 4.4.108
 
-Improves account recovery and error reporting while preserving queued corrections. Local build and tests passed. Community publication is pending.
+Improves account recovery and error reporting while preserving queued corrections. Local build and tests passed. [Published on GitHub](https://github.com/tutivsoft-com/Culebra-Obsidian-AI-Auto-Correct-Spelling/releases/tag/4.4.108) and confirmed in Obsidian Community on 4 December 2026.
 
 ## Use
 
